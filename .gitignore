@@ -1,27 +1,41 @@
-*.log
-.DS_Store
-.env
-.env.backup
-.env.production
-.phpactor.json
-.phpunit.result.cache
-/.codex
-/.cursor/
-/.idea
-/.nova
-/.phpunit.cache
-/.vscode
-/.zed
-/auth.json
-/node_modules
-/public/build
-/public/fonts-manifest.dev.json
-/public/hot
-/public/storage
+# Composer
+/vendor/
+composer.phar
+composer.lock
+
+# Node
+/node_modules/
+package-lock.json
+
+# Laravel
 /storage/*.key
-/storage/pail
-/vendor
-_ide_helper.php
-Homestead.json
-Homestead.yaml
-Thumbs.db
+/storage/logs/
+/bootstrap/cache/
+.env
+.env.*
+*.env
+*.sqlite
+*.sqlite-journal
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Build
+/public/build/
+/public/css/
+/public/js/
+public/storage
+
+# Logs
+*.log
+error_log
+
+# Backups
+*.backup
+*.old
+*.orig
