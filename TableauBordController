@@ -1,0 +1,29 @@
+cat > app/Http/Controllers/Auth/TableauBordController.php << 'EOF'
+<?php
+
+namespace App\Http\Controllers\Auth;
+
+use App\Http\Controllers\Controller;
+
+class TableauBordController extends Controller
+{
+    public function index()
+    {
+        return view('auth.tableau-bord');
+    }
+}
+EOF<?php
+
+namespace App\Http\Controllers\Auth;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+
+class TableauBordController extends Controller
+{
+    public function index()
+    {
+        return view('auth.tableau-bord');
+    }
+}
+EOF

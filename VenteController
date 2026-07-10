@@ -1,0 +1,82 @@
+cat > app/Http/Controllers/Auth/VenteController.php << 'EOF'
+<?php
+
+namespace App\Http\Controllers\Auth;
+
+use App\Http\Controllers\Controller;
+use App\Models\Vente;
+use App\Models\Produit;
+use App\Models\MouvementStock;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class VenteController extends Controller
+{
+    public function index()
+    {
+        $ventes = Vente::with('produit')->orderBy('created_at', 'desc')->paginate(10);
+        return view('auth.ventes.index', compact('ventes'));
+    }
+
+    public function create()
+    {
+        $produits = Produit::where('quantite_stock', '>', 0)->orderBy('nom')->get();
+        return view('auth.ventes.create', compact('produits'));
+    }
+
+    public function store(Request $request)
+    {
+        $request->validate([
+            'produit_id' => 'required|exists:produits,id',
+            'quantite' => 'required|integer|min:1',
+            'prix_unitaire' => 'required|numeric|min:0',
+            'num_facture' => 'required|unique:ventes',
+            'date_vente' => 'required|date',
+        ]);
+
+        $produit = Produit::find($request->produit_id);
+
+        if ($produit->quantite_stock < $request->quantite) {
+            return back()->with('error', 'Stock insuffisant. Disponible: ' . $produit->quantite_stock);
+        }
+
+        DB::transaction(function () use ($request, $produit) {
+            $total = $request->quantite * $request->prix_unitaire;
+
+            $vente = Vente::create([
+                'produit_id' => $request->produit_id,
+                'quantite' => $request->quantite,
+                'prix_unitaire' => $request->prix_unitaire,
+                'total' => $total,
+                'client' => $request->client,
+                'num_facture' => $request->num_facture,
+                'date_vente' => $request->date_vente,
+                'notes' => $request->notes,
+            ]);
+
+            $quantite_avant = $produit->quantite_stock;
+            $produit->quantite_stock -= $request->quantite;
+            $produit->save();
+
+            MouvementStock::create([
+                'produit_id' => $produit->id,
+                'type_mouvement' => 'sortie',
+                'origine' => 'vente',
+                'quantite' => $request->quantite,
+                'quantite_avant' => $quantite_avant,
+                'quantite_apres' => $produit->quantite_stock,
+                'prix_unitaire' => $request->prix_unitaire,
+                'notes' => "Vente n°{$vente->num_facture}"
+            ]);
+        });
+
+        return redirect()->route('ventes.index')
+            ->with('success', 'Vente enregistrée avec succès');
+    }
+
+    public function show(Vente $vente)
+    {
+        return view('auth.ventes.show', compact('vente'));
+    }
+}
+EOF

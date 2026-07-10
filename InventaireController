@@ -1,0 +1,54 @@
+cat > app/Http/Controllers/Auth/InventaireController.php << 'EOF'
+<?php
+
+namespace App\Http\Controllers\Auth;
+
+use App\Http\Controllers\Controller;
+use App\Models\Produit;
+use App\Models\MouvementStock;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class InventaireController extends Controller
+{
+    public function index()
+    {
+        $produits = Produit::orderBy('nom')->get();
+        return view('auth.inventaire.index', compact('produits'));
+    }
+
+    public function ajuster(Request $request)
+    {
+        $request->validate([
+            'produit_id' => 'required|exists:produits,id',
+            'nouvelle_quantite' => 'required|integer|min:0',
+            'motif' => 'nullable|string|max:255',
+        ]);
+
+        DB::transaction(function () use ($request) {
+            $produit = Produit::find($request->produit_id);
+            $quantite_avant = $produit->quantite_stock;
+            $difference = $request->nouvelle_quantite - $quantite_avant;
+
+            $produit->quantite_stock = $request->nouvelle_quantite;
+            $produit->save();
+
+            if ($difference != 0) {
+                MouvementStock::create([
+                    'produit_id' => $produit->id,
+                    'type_mouvement' => $difference > 0 ? 'entree' : 'sortie',
+                    'origine' => 'inventaire',
+                    'quantite' => abs($difference),
+                    'quantite_avant' => $quantite_avant,
+                    'quantite_apres' => $produit->quantite_stock,
+                    'prix_unitaire' => $produit->prix_achat,
+                    'notes' => "Ajustement inventaire: {$request->motif}"
+                ]);
+            }
+        });
+
+        return redirect()->route('inventaire.index')
+            ->with('success', 'Inventaire mis à jour avec succès');
+    }
+}
+EOF
